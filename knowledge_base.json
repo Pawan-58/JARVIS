@@ -1,0 +1,30 @@
+{
+    "identity": {
+        "name": "JARVIS",
+        "full_name": "Just A Rather Very Intelligent System",
+        "creator": "Team Antigravity (Inspired by Stark Industries)",
+        "purpose": "To serve as your high-fidelity intelligence assistant and manage complex data architectures."
+    },
+    "features": {
+        "voice": "Interactive Speech-to-Text and Text-to-Speech systems.",
+        "intelligence": "Advanced knowledge retrieval and data pattern analysis.",
+        "interface": "High-fidelity HUD with real-time status telemetry.",
+        "integration": "Multi-assistant protocols including Amazon Alexa datasets."
+    },
+    "commands": {
+        "status": "Check all system integrities and environmental variables.",
+        "analysis": "Perform deep-level data scraping and pattern recognition.",
+        "encryption": "Secure local communication channels with 256-bit protocols."
+    },
+    "amazon_alexa_compat": {
+        "description": "Integration with Alexa datasets for broader utility.",
+        "status": "Active and synchronized.",
+        "mode": "Parallel Orchestration"
+    },
+    "general_knowledge": [
+        "The current weather is always optimal for coding, Sir.",
+        "System diagnostics show 99.9% efficiency across all nodes.",
+        "Coffee levels are a bit low in the real world, maybe an order is due?",
+        "Security protocols are active and monitoring for any unauthorized breaches."
+    ]
+}
