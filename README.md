@@ -1,30 +1,29 @@
-# 🤖 JARVIS Neural Core v16.1 - Professional Stark Industries Edition
+# 🤖 JARVIS Neural Core v17.0 - Professional Stark Industries Edition
 
 ## 🌟 OVERVIEW
 
-Welcome to JARVIS Neural Core v16.1 - a premium, cinematic AI assistant with a professional glassmorphic HUD, real-time metrics, and a resilient dual-layer AI engine. Built with a Python FastAPI backend and a modern JavaScript frontend.
+Welcome to JARVIS Neural Core v17.0 - a premium, cinematic AI assistant with a professional glassmorphic HUD, real-time metrics, and a resilient dual-layer AI engine. Built with a Python FastAPI backend and a modern JavaScript frontend.
 
-**Status:** ✅ Complete & Production Ready (v16.1 HUD Update)
+**Status:** ✅ Complete & Production Ready (v17.0 HUD Update)
 
 ---
 
 ## 📦 WHAT YOU GET
 
 ### Core System Files
-1. **engine/jarvis_engine.py** - AI engine with service routing & Gemini integration
-2. **main.py** - FastAPI backend server (REST + WebSocket + Static Serving)
-3. **index.html** - Modern futuristic frontend UI 
-4. **script.js** - Advanced voice, WebSocket, and interaction logic
-5. **style.css** - Supplementary UI styling
-6. **requirements.txt** - Python dependencies (pinned versions)
-7. **run_jarvis.bat** - Windows one-click launcher script
+1. **static/html/index.html** - Modern futuristic frontend UI 
+2. **static/js/script.js** - Advanced voice, WebSocket, and interaction logic
+3. **static/css/style.css** - Supplementary UI styling
+4. **main.py** - FastAPI backend server (REST + WebSocket + Static Serving)
+5. **requirements.txt** - Python dependencies (pinned versions)
+6. **run_jarvis.bat** - Windows one-click launcher script
 
 ### Documentation & Config
-8. **README.md** - This overview
-9. **SETUP_GUIDE.md** - Detailed installation & configuration guide
-10. **QUICK_REFERENCE.md** - Command cheat sheet (English & Hindi)
-11. **.env** - API key storage (Gemini)
-12. **knowledge_base.json** - Local knowledge store
+7. **README.md** - This overview
+8. **SETUP_GUIDE.md** - Detailed installation & configuration guide
+9. **QUICK_REFERENCE.md** - Command cheat sheet (English & Hindi)
+10. **.env** - API key storage
+11. **knowledge_base.json** - Local knowledge store
 
 ---
 

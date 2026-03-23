@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 JARVIS Advanced AI Engine v17.0 - GOLD MASTER
-The ultimate production-grade AI assistant with NLP, Emotions, and Gemini Integration.
+The ultimate production-grade AI assistant with NLP and Emotions.
 """
 
 import sys
@@ -237,7 +237,10 @@ class RealTimeServices:
 class DialogueManager:
     """Manages multi-turn conversations, slot filling, and persistent task context."""
     
-    def __init__(self, context_file="jarvis_context.json"):
+    def __init__(self, context_file=None):
+        if not context_file:
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            context_file = os.path.join(base_dir, "data", "jarvis_context.json")
         self.context_file = context_file
         self.active_intent = None
         self.slots = {}

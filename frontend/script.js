@@ -28,12 +28,12 @@ const handsFreeBtn = document.getElementById("voiceBtn");
 const voiceBtn = document.getElementById("voiceBtn"); // Alias for safety
 
 // STATE
-let ws;
-let isSpeaking = false;
-let currentLanguage = "en-US";
-let conversationalMode = false;
-let isProcessing = false;
-let audioInitialized = false;
+var ws;
+var isSpeaking = false;
+var currentLanguage = "en-US";
+var conversationalMode = false;
+var isProcessing = false;
+var audioInitialized = false;
 
 // CONNECTION STATE
 let reconnectAttempts = 0;

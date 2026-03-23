@@ -70,10 +70,11 @@
         }
 
         body {
-            background: linear-gradient(135deg, var(--color-dark-bg) 0%, #0d1218 50%, var(--color-dark-surface) 100%);
-            background-attachment: fixed;
-            color: var(--color-text-primary);
-            font-family: var(--font-primary);
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #0f172a, #1e293b);
+            color: #cbd5e1;
             font-size: 14px;
             line-height: 1.6;
             font-weight: 400;
@@ -105,11 +106,9 @@
         /* Main Layout */
         .wrapper {
             display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: 1fr auto;
-            height: 100%;
-            position: relative;
-            z-index: 1;
+            grid-template-rows: auto 1fr auto;
+            gap: 10px;
+            min-height: 100vh;
         }
 
         .main-grid {
@@ -680,11 +679,10 @@
             grid-column: 1 / -1;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 12px 24px;
-            background: rgba(20, 24, 32, 0.5);
-            backdrop-filter: blur(40px);
-            border-top: 1px solid var(--color-border-light);
+            justify-content: space-around;
+            padding: 15px;
+            background: rgba(30, 41, 59, 0.9);
+            border-top: 2px solid rgba(255, 255, 255, 0.2);
             font-size: 10px;
             color: var(--color-text-tertiary);
             letter-spacing: 0.5px;

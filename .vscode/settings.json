@@ -1,0 +1,14 @@
+{
+    "liveServer.settings.ignoreFiles": [
+        ".vscode/**",
+        "**/*.json",
+        "**/*.log",
+        "**/*.log*",
+        "src/**",
+        "data/**",
+        "tests/**",
+        "logs/**",
+        "scripts/**",
+        "__pycache__/**"
+    ]
+}

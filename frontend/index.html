@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS ChatGPT Interface</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+
+    <style>
+        :root {
+            /* ChatGPT dark mode style colors but slightly JARVIS blue tinted */
+            --bg-main: #212121; /* Dark grey for chat area */
+            --bg-sidebar: #171717; /* Darker grey for sidebar */
+            --bg-panel: #2f2f2f; /* Input background */
+            --text-primary: #ececec;
+            --text-secondary: #b4b4b4;
+            --accent: #2196f3; /* Jarvis blue */
+            --accent-glow: rgba(33, 150, 243, 0.4);
+            
+            --bot-msg-bg: transparent; 
+            --user-msg-bg: #2f2f2f;
+            
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            overflow: hidden;
+        }
+
+        /* SIDEBAR (Collapsible) */
+        .sidebar-right {
+            width: 320px;
+            background: var(--bg-sidebar);
+            border-left: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: fixed;
+            right: -370px; /* hidden by default */
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+        }
+        .sidebar-right.open {
+            right: 0;
+            transform: translateX(0);
+        }
+
+        /* HEADER */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            background: rgba(33, 33, 33, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .header-title {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 0.5px;
+        }
+        
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: #4caf50;
+            box-shadow: 0 0 10px #4caf50;
+        }
+        .status-dot.offline { background: #f44336; box-shadow: 0 0 10px #f44336; }
+
+        .btn-icon {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: var(--font-main);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-icon:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .btn-icon.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(33, 150, 243, 0.1);
+            box-shadow: 0 0 10px rgba(33, 150, 243, 0.2);
+        }
+
+        /* CHAT DISPLAY */
+        .chat-display {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            scroll-behavior: smooth;
+        }
+
+        /* Pad top and bottom of chat history so messages don't hit the edges */
+        .chat-display::before { content: ""; flex: 0 0 40px; }
+        .chat-display::after { content: ""; flex: 0 0 40px; }
+
+        .message {
+            width: 100%;
+            max-width: 800px;
+            padding: 16px 24px;
+            display: flex;
+            gap: 20px;
+            line-height: 1.6;
+            font-size: 15px;
+            animation: fadeIn 0.4s ease-out;
+            margin-bottom: 24px;
+        }
+
+        .message-user {
+            justify-content: flex-end;
+        }
+        
+        .message-user .content-bubble {
+            background: var(--user-msg-bg);
+            padding: 14px 20px;
+            border-radius: 18px;
+            border-bottom-right-radius: 4px;
+            max-width: 80%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        
+        .message-jarvis {
+            justify-content: flex-start;
+            background: transparent;
+        }
+
+        .message-jarvis .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 0 12px var(--accent-glow);
+            flex-shrink: 0;
+            color: #fff;
+        }
+
+        .message-jarvis .content-bubble {
+            padding-top: 4px;
+            color: #d1d5db;
+        }
+
+        /* Thinking (Thought) message styling */
+        .thought-bubble {
+            font-style: italic;
+            color: var(--text-secondary) !important;
+            font-size: 14px;
+            opacity: 0.8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* INPUT AREA */
+        .input-wrapper {
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(to top, var(--bg-main) 70%, transparent);
+            z-index: 5;
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: 800px;
+            background: var(--bg-panel);
+            border-radius: 28px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .input-box:focus-within {
+            border-color: rgba(33, 150, 243, 0.4);
+            box-shadow: 0 5px 25px rgba(33, 150, 243, 0.15);
+            background: #333333;
+        }
+
+        .input-field {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            font-size: 15px;
+            padding: 12px 4px;
+            outline: none;
+        }
+        
+        .input-field::placeholder { color: #6b7280; font-weight: 300; }
+
+        .btn-round {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            border: none;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+        .btn-round:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+        .btn-round.primary {
+            background: var(--text-primary);
+            color: #000;
+        }
+        .btn-round.primary:hover {
+            background: #fff;
+            transform: scale(1.05);
+        }
+        
+        .mic-active {
+            color: #ff4081;
+            animation: breathe 1.5s infinite alternate;
+        }
+        @keyframes breathe {
+            from { box-shadow: 0 0 5px rgba(255,64,129,0.3); }
+            to { box-shadow: 0 0 15px rgba(255,64,129,0.7); }
+        }
+
+        /* PANELS inside RIGHT SIDEBAR */
+        .panel-section { margin-bottom: 30px; }
+        .panel-title { 
+            font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; 
+            color: var(--text-secondary); margin-bottom: 16px; font-weight: 600;
+        }
+        
+        /* 3D HOLOGRAM IN SIDEBAR */
+        #hologram { position: relative; width: 100%; height: 220px; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+        #heartCanvasContainer { position: absolute; inset: 0; }
+        
+        .status-item { font-size: 13px; margin-bottom: 16px; }
+        .status-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-secondary); }
+        .status-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+        .status-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .log-panel { 
+            background: #000; padding: 16px; font-family: var(--font-mono); 
+            font-size: 10px; color: #4ade80; height: 180px; overflow-y: auto; border-radius: 8px;
+            border: 1px solid rgba(74, 222, 128, 0.2);
+            line-height: 1.6;
+        }
+
+        #orbCore { transition: all 0.3s ease; }
+        #orbCore.listening { box-shadow: 0 0 20px #ff4081; background: #ff4081; }
+        #orbCore.thinking { box-shadow: 0 0 20px #00e5ff; background: #00e5ff; animation: pulse 1s infinite alternate; }
+        #orbCore.speaking { box-shadow: 0 0 20px #76ff03; background: #76ff03; animation: pulse 0.5s infinite alternate; }
+        
+        /* NOTIFICATIONS HUB */
+        #notifHub {
+            position: fixed; top: 70px; right: 20px; z-index: 1000; display:flex; flex-direction:column; gap:10px;
+        }
+        .notification-item {
+            background: rgba(33, 150, 243, 0.95);
+            color: white; padding: 12px 20px; border-radius: 8px; font-size: 13px;
+            animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+        }
+        @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Welcome screen */
+        .welcome-screen {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; align-items: center; color: var(--text-secondary);
+            text-align: center;
+        }
+        .welcome-icon { font-size: 54px; margin-bottom: 24px; opacity: 0.8; animation: float 6s ease-in-out infinite; text-shadow: 0 0 30px rgba(33,150,243,0.5); color: var(--accent); }
+        .welcome-title { font-size: 28px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); letter-spacing: -0.5px; }
+        .welcome-subtitle { font-size: 15px; max-width: 400px; line-height: 1.6; }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+    
+    <div id="notifHub"></div>
+
+    <div class="chat-container">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-title">
+                <div class="status-dot" id="statusDot"></div>
+                JARVIS Neural Core
+                <span id="statusText" style="font-size: 12px; font-weight:400; color: var(--text-secondary); margin-left:8px;">Connecting...</span>
+            </div>
+            
+            <div class="header-actions">
+                <button class="btn-icon" id="langBtn" title="Language">EN</button>
+                <button class="btn-icon" id="voiceBtn" title="Hands-Free Mode">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+                    Hands-Free
+                </button>
+                <!-- This opens the Technical Sidebar -->
+                <button class="btn-icon" id="panelToggleBtn" title="View System Telemetry">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- CHAT DISPLAY -->
+        <div class="chat-display" id="stream">
+            <!-- Welcome screen (hides when chatting) -->
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="welcome-icon">✦</div>
+                <div class="welcome-title">How can I assist you, Sir?</div>
+                <div class="welcome-subtitle">Advanced conversational mode is ready. Ask me to book tickets, check status, or simply chat.</div>
+            </div>
+        </div>
+
+        <!-- INPUT FIELD -->
+        <div class="input-wrapper">
+            <div class="input-box">
+                <button class="btn-round" id="micBtn" title="Voice Input (Ctrl+M)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+                </button>
+                <input type="text" id="taskInput" class="input-field" placeholder="Message JARVIS..." autocomplete="off">
+                <button class="btn-round primary" id="startBtn" title="Send (Enter)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR (System Panel) hidden by default -->
+    <div class="sidebar-right" id="systemPanel">
+        <div class="panel-section">
+            <div class="panel-title">Holographic Neural Uplink</div>
+            <div id="hologram">
+                <div id="heartCanvasContainer"></div>
+                <!-- The orbCore class triggers the speaking/thinking animations logic that script.js uses -->
+                <div id="orbCore" style="position:absolute; bottom:15px; right:15px; width:12px; height:12px; border-radius:50%; background:var(--accent);"></div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">System Telemetry</div>
+            <div class="status-item">
+                <div class="status-label"><span>CPU Usage</span><span id="cpuVal">0%</span></div>
+                <div class="status-bar"><div class="status-bar-fill" id="cpuBar"></div></div>
+            </div>
+            <div class="status-item">
+                <div class="status-label"><span>Network Latency</span><span id="latVal">0ms</span></div>
+                <div class="status-bar"><div class="status-bar-fill" id="latBar"></div></div>
+            </div>
+            <div class="status-item">
+                <div class="status-label"><span>Core Temp</span><span id="tempVal">0°C</span></div>
+                <div class="status-bar"><div class="status-bar-fill" id="tempBar"></div></div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">Process Logs &nbsp;<span id="systemClock" style="font-family: var(--font-mono); font-weight:normal; font-size:9px; color:var(--accent)"></span></div>
+            <div class="log-panel" id="mini-log"></div>
+            <!-- Keep footerTime hidden so script.js doesn't error -->
+            <div id="footerTime" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- AUDIO ELEMENT -->
+    <audio id="jarvisAudio" style="display: none;"></audio>
+
+    <script>
+        // Toggle System Panel sliding drawer
+        const panelBtn = document.getElementById('panelToggleBtn');
+        const systemPanel = document.getElementById('systemPanel');
+        panelBtn.addEventListener('click', () => {
+            systemPanel.classList.toggle('open');
+            panelBtn.classList.toggle('active');
+        });
+
+        // Hide welcome screen immediately when any chat item is appended
+        const streamDiv = document.getElementById('stream');
+        const observer = new MutationObserver(() => {
+            const welcome = document.getElementById('welcomeScreen');
+            if(welcome && streamDiv.children.length > 1) { // 1 because welcome is a child
+                welcome.style.display = 'none';
+            }
+        });
+        observer.observe(streamDiv, { childList: true });
+    </script>
+    
+    <!-- Load the existing websocket logic -->
+    <script src="script.js?v=23.0"></script>
+    
+    <script>
+        // OVERRIDING MESSAGE RENDERING TO FIT THE NEW CHATGPT LAYER
+        // Because script.js blindly injects innerHTML, we safely intercept its calls 
+        // using DOMContentLoaded to overwrite window.addMessage and window.typeMessage.
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Clean intercept tracking mic status visually for the new mic button
+            const orgMicClick = window.startVoice;
+            const micIconBtn = document.getElementById("micBtn");
+            let isWatchingMic = false;
+            if(!isWatchingMic && window.SpeechRecognition) {
+                setInterval(() => {
+                    const statusText = document.getElementById("statusText").innerText;
+                    if(statusText === "LISTENING") {
+                        micIconBtn.classList.add("mic-active");
+                    } else {
+                        micIconBtn.classList.remove("mic-active");
+                    }
+                }, 500);
+            }
+
+            // Override addMessage
+            window.addMessage = function(text, sender = "jarvis", isThought = false) {
+                if (!stream) return;
+                const div = document.createElement("div");
+                div.className = `message message-${sender}`;
+
+                if (sender === "user") {
+                    div.innerHTML = `<div class="content-bubble">${escapeHtml(text)}</div>`;
+                } else {
+                    let bubbleHTML = '';
+                    if (isThought) {
+                        bubbleHTML = `<div class="thought-bubble">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg>
+                            ${escapeHtml(text)}</div>`;
+                    } else {
+                        bubbleHTML = escapeHtml(text);
+                    }
+                    div.innerHTML = `
+                        <div class="avatar">J</div>
+                        <div class="content-bubble" style="${isThought?'':'font-weight:400;'}">${bubbleHTML}</div>
+                    `;
+                }
+
+                stream.appendChild(div);
+                stream.scrollTop = stream.scrollHeight;
+                stream.style.display = "flex";
+            };
+
+            // Override typeMessage to get beautiful ChatGPT typing stream
+            window.typeMessage = function(text, language = "en-US") {
+                if (!stream) { window.isProcessing = false; return; }
+                const taskInputEl = document.getElementById("taskInput");
+                const safetyTimeout = setTimeout(() => {
+                    window.isProcessing = false;
+                    if (taskInputEl) taskInputEl.placeholder = "Message JARVIS...";
+                }, 5000);
+                
+                if (!text) { clearTimeout(safetyTimeout); window.isProcessing = false; return; }
+
+                const div = document.createElement("div");
+                div.className = `message message-jarvis`;
+                
+                const avatar = document.createElement("div");
+                avatar.className = "avatar";
+                avatar.textContent = "J";
+                
+                const bubble = document.createElement("div");
+                bubble.className = "content-bubble";
+                
+                div.appendChild(avatar);
+                div.appendChild(bubble);
+                stream.appendChild(div);
+                
+                let i = 0;
+                // Add a blinking cursor effect during typing
+                bubble.innerHTML = '<span class="cursor" style="display:inline-block;width:6px;height:12px;background:#2196f3;animation:pulse 0.5s infinite alternate;"></span>';
+                
+                const interval = setInterval(() => {
+                    if (i < text.length) {
+                        // Append char before cursor
+                        bubble.innerHTML = escapeHtml(text.substring(0, i+1)) + '<span class="cursor" style="display:inline-block;width:6px;height:12px;background:#2196f3;animation:pulse 0.5s infinite alternate; margin-left:2px;"></span>';
+                        i++;
+                        stream.scrollTop = stream.scrollHeight;
+                    } else {
+                        clearInterval(interval);
+                        bubble.innerHTML = escapeHtml(text); // remove cursor
+                        clearTimeout(safetyTimeout);
+                        window.isProcessing = false;
+                        if (taskInputEl) taskInputEl.placeholder = "Message JARVIS...";
+                    }
+                }, 15);
+            };
+            
+            // Override action node appending so external links look clean
+            const originalHandleAction = window.handleAction;
+            if(window.handleAction) {
+                window.handleAction = function(action) {
+                    if (action.type === "OPEN_URL") {
+                        const url = action.url;
+                        let domain = "Service";
+                        try { domain = new URL(url).hostname.replace('www.', ''); } catch(e) {}
+                
+                        const launchNode = document.createElement('div');
+                        launchNode.className = 'message message-jarvis';
+                        launchNode.innerHTML = `
+                            <div class="avatar">🔗</div>
+                            <div class="content-bubble" style="border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:16px;">
+                                <div style="margin-bottom: 12px; color:var(--text-secondary); font-size:13px;">Extracted Action Setup</div>
+                                <button onclick="window.open('${url}', '_blank')" style="background:var(--text-primary); color:#000; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-weight:600; width:100%;">
+                                    Open ${domain} ↗
+                                </button>
+                            </div>
+                        `;
+                        stream.appendChild(launchNode);
+                        stream.scrollTop = stream.scrollHeight;
+                        if(window.showNotification) window.showNotification(`🔗 ${domain} Link Generated`);
+                    } else if (action.type === "INFO") {
+                        if(window.addLog) window.addLog(`ℹ️ ${action.data}`);
+                    }
+                }
+            }
+        });
+    </script>
+    <script>
+        // ==========================================
+        // 3D HEART VISUALIZER (Three.js)
+        // Kept exactly as instructed, scaled and placed in sidebar
+        // ==========================================
+        let scene, camera, renderer, heartGroup;
+
+        function init3DHeart() {
+            const container = document.getElementById('heartCanvasContainer');
+            if (!container) return;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            heartGroup = new THREE.Group();
+            scene.add(heartGroup);
+
+            const ambientLight = new THREE.AmbientLight(0x404040, 2);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0x0066ff, 5, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            const loader = new THREE.OBJLoader();
+            const models = [
+                { name: 'lv.obj', color: 0xff3333 },
+                { name: 'rv.obj', color: 0xcc0000 },
+                { name: 'ra.obj', color: 0x990000 },
+                { name: 'la.obj', color: 0x660000 },
+                { name: 'aorta.obj', color: 0xff6666 },
+                { name: 'pulm.obj', color: 0x6666ff }
+            ];
+
+            models.forEach(model => {
+                loader.load(`static/backend/models/${model.name}`, (obj) => {
+                    obj.traverse((child) => {
+                        if (child instanceof THREE.Mesh) {
+                            child.material = new THREE.MeshPhongMaterial({
+                                color: model.color,
+                                shininess: 100,
+                                transparent: true,
+                                opacity: 0.9,
+                                wireframe: false
+                            });
+                        }
+                    });
+                    heartGroup.add(obj);
+                    const box = new THREE.Box3().setFromObject(heartGroup);
+                    const center = box.getCenter(new THREE.Vector3());
+                    heartGroup.position.sub(center);
+                }, undefined, (err) => {
+                    console.error(`Failed to load ${model.name}:`, err);
+                });
+            });
+
+            camera.position.z = 250;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (heartGroup) {
+                    heartGroup.rotation.y += 0.01;
+                    heartGroup.rotation.x += 0.005;
+                }
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                if(!container.clientWidth) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', init3DHeart);
+    </script>
+</body>
+</html>

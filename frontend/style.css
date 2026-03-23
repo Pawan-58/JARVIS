@@ -1,30 +1,16 @@
 :root {
-    --stark-blue: #00d4ff;
-    --stark-glow: rgba(0, 212, 255, 0.4);
-    --stark-bg: #030712;
-    --glass-bg: rgba(15, 23, 42, 0.6);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --text-primary: #f8fafc;
-    --text-dim: #94a3b8;
-    --accent-red: #f43f5e;
-    --accent-gold: #fbbf24;
+    --primary-color: #0ea5e9;
+    --secondary-color: #1e40af;
+    --background-color: #0f172a;
+    --text-color: #e2e8f0;
 }
 
-* {
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--background-color);
+    color: var(--text-color);
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
-    cursor: default;
-}
-
-body.stark-theme {
-    background: var(--stark-bg);
-    color: var(--text-primary);
-    font-family: 'Inter', sans-serif;
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
 }
 
 /* Background Effects */
@@ -183,6 +169,10 @@ body.stark-theme {
     gap: 1.5rem;
     padding: 1.5rem;
     height: calc(100vh - 70px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
 }
 
 .hud-sidebar {

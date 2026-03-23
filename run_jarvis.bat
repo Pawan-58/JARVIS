@@ -70,9 +70,9 @@ REM Check for required files
 echo [SYSTEM] Checking required files...
 set "MISSING_FILES="
 
-if not exist "main.py" set "MISSING_FILES=!MISSING_FILES! main.py"
-if not exist "engine\jarvis_engine.py" set "MISSING_FILES=!MISSING_FILES! engine\jarvis_engine.py"
-if not exist "index.html" set "MISSING_FILES=!MISSING_FILES! index.html"
+if not exist "src\main.py" set "MISSING_FILES=!MISSING_FILES! src\main.py"
+if not exist "src\jarvis_engine_advanced.py" set "MISSING_FILES=!MISSING_FILES! src\jarvis_engine_advanced.py"
+if not exist "frontend\index.html" set "MISSING_FILES=!MISSING_FILES! frontend\index.html"
 
 if not "!MISSING_FILES!"=="" (
     echo [ERROR] Missing core files:!MISSING_FILES!
@@ -97,7 +97,7 @@ echo WebSocket Link: ws://127.0.0.1:8000/ws/orchestrator
 echo.
 
 REM Start Python backend in a new window for visibility
-start "JARVIS_BACKEND_SERVER" /B cmd /C "python main.py"
+start "JARVIS_BACKEND_SERVER" /B cmd /C "python src\main.py"
 
 REM Wait for server to warm up
 echo [SYSTEM] Synchronizing Neural Uplink (waiting 4s)...
