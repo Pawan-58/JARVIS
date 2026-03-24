@@ -3,590 +3,490 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JARVIS ChatGPT Interface</title>
+    <title>JARVIS Prime Core</title>
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Three.js -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
-
     <style>
         :root {
-            /* ChatGPT dark mode style colors but slightly JARVIS blue tinted */
-            --bg-main: #212121; /* Dark grey for chat area */
-            --bg-sidebar: #171717; /* Darker grey for sidebar */
-            --bg-panel: #2f2f2f; /* Input background */
-            --text-primary: #ececec;
-            --text-secondary: #b4b4b4;
-            --accent: #2196f3; /* Jarvis blue */
-            --accent-glow: rgba(33, 150, 243, 0.4);
+            /* Premium JARVIS Deep Aesthetic */
+            --bg-base: #050505;
+            --glass-bg: rgba(15, 15, 20, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-blur: blur(24px);
             
-            --bot-msg-bg: transparent; 
-            --user-msg-bg: #2f2f2f;
+            --accent-cyan: #00f0ff;
+            --accent-blue: #0047ff;
+            --accent-gradient: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
             
-            --font-main: 'Inter', sans-serif;
-            --font-mono: 'Space Mono', monospace;
+            --text-primary: #ffffff;
+            --text-secondary: #8b949e;
+            
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
         }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            background-color: var(--bg-main);
+            background-color: var(--bg-base);
             color: var(--text-primary);
             font-family: var(--font-main);
+            height: 100vh;
             overflow: hidden;
-        }
-
-        /* SIDEBAR (Collapsible) */
-        .sidebar-right {
-            width: 320px;
-            background: var(--bg-sidebar);
-            border-left: 1px solid rgba(255,255,255,0.1);
             display: flex;
-            flex-direction: column;
-            padding: 24px;
-            overflow-y: auto;
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            position: fixed;
-            right: -370px; /* hidden by default */
-            top: 0;
-            bottom: 0;
-            z-index: 100;
-            box-shadow: -5px 0 25px rgba(0,0,0,0.5);
-        }
-        .sidebar-right.open {
-            right: 0;
-            transform: translateX(0);
-        }
-
-        /* HEADER */
-        .chat-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
             position: relative;
         }
 
-        .header {
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 24px;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            background: rgba(33, 33, 33, 0.8);
-            backdrop-filter: blur(10px);
-            z-index: 10;
+        /* Subtle Background Atmosphere */
+        .ambient-glow {
+            position: absolute; border-radius: 50%; filter: blur(120px); z-index: 0; opacity: 0.4; pointer-events: none;
         }
+        .glow-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: radial-gradient(circle, rgba(0,71,255,0.3) 0%, transparent 70%); }
+        .glow-2 { bottom: -10%; right: -10%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(0,240,255,0.15) 0%, transparent 70%); }
 
-        .header-title {
-            font-weight: 600;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            letter-spacing: 0.5px;
-        }
-        
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .status-dot {
-            width: 8px; height: 8px; border-radius: 50%; background: #4caf50;
-            box-shadow: 0 0 10px #4caf50;
-        }
-        .status-dot.offline { background: #f44336; box-shadow: 0 0 10px #f44336; }
-
-        .btn-icon {
+        /* MAIN LAYOUT WRAPPER */
+        #app {
+            position: relative; z-index: 10; width: 100%; height: 100%; display: flex; pdding: 0;
             background: transparent;
-            border: 1px solid rgba(255,255,255,0.1);
-            color: var(--text-primary);
-            border-radius: 8px;
-            padding: 8px 14px;
-            cursor: pointer;
-            font-size: 13px;
-            font-family: var(--font-main);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .btn-icon:hover {
-            background: rgba(255,255,255,0.1);
-        }
-        .btn-icon.active {
-            border-color: var(--accent);
-            color: var(--accent);
-            background: rgba(33, 150, 243, 0.1);
-            box-shadow: 0 0 10px rgba(33, 150, 243, 0.2);
         }
 
-        /* CHAT DISPLAY */
-        .chat-display {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            scroll-behavior: smooth;
+        /* CENTRAL CHAT COLUMN */
+        .chat-column {
+            flex: 1; display: flex; flex-direction: column; position: relative;
+            max-width: 1200px;
         }
 
-        /* Pad top and bottom of chat history so messages don't hit the edges */
-        .chat-display::before { content: ""; flex: 0 0 40px; }
-        .chat-display::after { content: ""; flex: 0 0 40px; }
+        /* HEADER */
+        .header {
+            height: 80px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between;
+            background: linear-gradient(to bottom, var(--bg-base) 40%, transparent); z-index: 20;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 20px; letter-spacing: 2px;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+        .status-badge {
+            display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; font-family: var(--font-mono);
+            background: var(--glass-bg); backdrop-filter: var(--glass-blur); padding: 6px 16px; border-radius: 20px;
+            border: 1px solid var(--glass-border); color: var(--accent-cyan);
+        }
+        .pulse-dot { width: 6px; height: 6px; background: var(--accent-cyan); border-radius: 50%; box-shadow: 0 0 10px var(--accent-cyan); animation: pulse 2s infinite; }
+        
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
+        /* MESSAGE STREAM */
+        .stream-container {
+            flex: 1; overflow-y: auto; padding: 20px 40px 100px 40px; display: flex; flex-direction: column; scroll-behavior: smooth;
+        }
+        .stream-container::-webkit-scrollbar { width: 4px; }
+        .stream-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
 
         .message {
-            width: 100%;
-            max-width: 800px;
-            padding: 16px 24px;
-            display: flex;
-            gap: 20px;
-            line-height: 1.6;
-            font-size: 15px;
-            animation: fadeIn 0.4s ease-out;
-            margin-bottom: 24px;
+            display: flex; gap: 16px; margin-bottom: 32px; max-width: 85%; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.user .bubble {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border);
+            padding: 14px 24px; border-radius: 20px; border-bottom-right-radius: 4px;
+            color: var(--text-primary); font-size: 15.5px; line-height: 1.5;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); backdrop-filter: var(--glass-blur);
         }
 
-        .message-user {
-            justify-content: flex-end;
+        .message.ai { align-self: flex-start; }
+        .ai-avatar {
+            width: 36px; height: 36px; border-radius: 12px; background: rgba(0, 240, 255, 0.1);
+            border: 1px solid rgba(0, 240, 255, 0.3); display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); position: relative;
+        }
+        .ai-avatar svg { color: var(--accent-cyan); }
+        .message.ai .bubble {
+            padding: 6px 0; color: #e2e8f0; font-size: 15.5px; line-height: 1.6; letter-spacing: 0.2px; font-weight: 300;
         }
         
-        .message-user .content-bubble {
-            background: var(--user-msg-bg);
-            padding: 14px 20px;
-            border-radius: 18px;
-            border-bottom-right-radius: 4px;
-            max-width: 80%;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-        }
-        
-        .message-jarvis {
-            justify-content: flex-start;
-            background: transparent;
-        }
-
-        .message-jarvis .avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: var(--accent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 14px;
-            box-shadow: 0 0 12px var(--accent-glow);
-            flex-shrink: 0;
-            color: #fff;
-        }
-
-        .message-jarvis .content-bubble {
-            padding-top: 4px;
-            color: #d1d5db;
-        }
-
-        /* Thinking (Thought) message styling */
         .thought-bubble {
-            font-style: italic;
-            color: var(--text-secondary) !important;
-            font-size: 14px;
-            opacity: 0.8;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan); opacity: 0.7; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
         }
 
         /* INPUT AREA */
-        .input-wrapper {
-            padding: 24px;
-            display: flex;
-            justify-content: center;
-            background: linear-gradient(to top, var(--bg-main) 70%, transparent);
-            z-index: 5;
+        .input-dock {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: calc(100% - 80px); max-width: 800px;
+            background: var(--glass-bg); backdrop-filter: var(--glass-blur);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 30px;
+            padding: 8px; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            transition: border-color 0.3s, box-shadow 0.3s;
         }
-
-        .input-box {
-            width: 100%;
-            max-width: 800px;
-            background: var(--bg-panel);
-            border-radius: 28px;
-            padding: 10px 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
-            border: 1px solid rgba(255,255,255,0.08);
-            transition: all 0.3s ease;
-        }
-
-        .input-box:focus-within {
-            border-color: rgba(33, 150, 243, 0.4);
-            box-shadow: 0 5px 25px rgba(33, 150, 243, 0.15);
-            background: #333333;
+        .input-dock:focus-within {
+            border-color: rgba(0, 240, 255, 0.4); box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 20px rgba(0,240,255,0.15);
         }
 
         .input-field {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-primary);
-            font-family: var(--font-main);
-            font-size: 15px;
-            padding: 12px 4px;
-            outline: none;
+            flex: 1; background: transparent; border: none; font-family: var(--font-main);
+            color: white; font-size: 16px; padding: 12px 16px; outline: none;
         }
-        
-        .input-field::placeholder { color: #6b7280; font-weight: 300; }
+        .input-field::placeholder { color: rgba(255,255,255,0.3); font-weight: 300; }
 
-        .btn-round {
-            width: 38px; height: 38px;
-            border-radius: 50%;
-            border: none;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer;
-            background: transparent;
-            color: var(--text-secondary);
-            transition: all 0.2s ease;
+        .btn-action {
+            width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
+            color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .btn-round:hover {
-            background: rgba(255,255,255,0.1);
-            color: var(--text-primary);
+        .btn-action:hover { background: rgba(255,255,255,0.05); color: white; transform: scale(1.05); }
+        .btn-send {
+            background: var(--accent-gradient); color: white; box-shadow: 0 0 15px rgba(0,71,255,0.4);
         }
-        .btn-round.primary {
-            background: var(--text-primary);
-            color: #000;
-        }
-        .btn-round.primary:hover {
-            background: #fff;
-            transform: scale(1.05);
-        }
-        
-        .mic-active {
-            color: #ff4081;
-            animation: breathe 1.5s infinite alternate;
-        }
-        @keyframes breathe {
-            from { box-shadow: 0 0 5px rgba(255,64,129,0.3); }
-            to { box-shadow: 0 0 15px rgba(255,64,129,0.7); }
+        .btn-send:hover { box-shadow: 0 0 25px rgba(0,240,255,0.6); }
+
+        /* TELEMETRY SIDEBAR (Right) */
+        .telemetry-sidebar {
+            width: 380px; height: 100%; border-left: 1px solid var(--glass-border);
+            background: rgba(5, 5, 5, 0.6); backdrop-filter: blur(40px);
+            display: flex; flex-direction: column; padding: 30px 24px; z-index: 10;
         }
 
-        /* PANELS inside RIGHT SIDEBAR */
-        .panel-section { margin-bottom: 30px; }
-        .panel-title { 
-            font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; 
-            color: var(--text-secondary); margin-bottom: 16px; font-weight: 600;
+        .hologram-stage {
+            height: 280px; width: 100%; position: relative; border-radius: 20px;
+            background: radial-gradient(circle at center, rgba(0,240,255,0.05) 0%, transparent 70%);
+            border: 1px solid rgba(0,240,255,0.1); margin-bottom: 30px;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            box-shadow: inset 0 0 40px rgba(0,240,255,0.05);
         }
-        
-        /* 3D HOLOGRAM IN SIDEBAR */
-        #hologram { position: relative; width: 100%; height: 220px; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
         #heartCanvasContainer { position: absolute; inset: 0; }
         
-        .status-item { font-size: 13px; margin-bottom: 16px; }
-        .status-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-secondary); }
-        .status-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
-        .status-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .panel-heading {
+            font-size: 11px; font-family: var(--font-mono); color: var(--accent-cyan);
+            letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px; opacity: 0.8;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .panel-heading::before { content: ""; width: 12px; height: 1px; background: var(--accent-cyan); }
+
+        /* Modern Data Stats */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 30px; }
+        .stat-card {
+            background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);
+            padding: 16px; border-radius: 16px;
+        }
+        .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+        .stat-value { font-family: var(--font-mono); font-size: 20px; font-weight: 400; color: white; display: flex; align-items:baseline; gap:4px;}
+        .stat-value span { font-size: 11px; color: var(--accent-cyan); }
         
-        .log-panel { 
-            background: #000; padding: 16px; font-family: var(--font-mono); 
-            font-size: 10px; color: #4ade80; height: 180px; overflow-y: auto; border-radius: 8px;
-            border: 1px solid rgba(74, 222, 128, 0.2);
-            line-height: 1.6;
+        .progress-track { width: 100%; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 12px; overflow: hidden;}
+        .progress-fill { height: 100%; background: var(--accent-gradient); border-radius: 2px; width: 0%; transition: width 0.5s ease; }
+
+        /* Terminal Logs */
+        .terminal {
+            flex: 1; background: rgba(0,0,0,0.5); border: 1px solid var(--glass-border); border-radius: 16px;
+            padding: 16px; font-family: var(--font-mono); font-size: 11px; color: #a3b8cc; line-height: 1.6;
+            overflow-y: auto;
         }
 
-        #orbCore { transition: all 0.3s ease; }
-        #orbCore.listening { box-shadow: 0 0 20px #ff4081; background: #ff4081; }
-        #orbCore.thinking { box-shadow: 0 0 20px #00e5ff; background: #00e5ff; animation: pulse 1s infinite alternate; }
-        #orbCore.speaking { box-shadow: 0 0 20px #76ff03; background: #76ff03; animation: pulse 0.5s infinite alternate; }
+        /* ADVANCED HANDS-FREE VOICE OVERLAY */
+        #voiceOverlay {
+            position: fixed; inset: 0; background: rgba(5, 5, 8, 0.95); backdrop-filter: blur(30px);
+            z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .voice-core {
+            position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center;
+        }
+        .core-ring {
+            position: absolute; border-radius: 50%; border: 1px solid rgba(0, 240, 255, 0.3);
+            animation: spin linear infinite;
+        }
+        .core-ring-1 { width: 100%; height: 100%; border-top-color: var(--accent-cyan); animation-duration: 4s; }
+        .core-ring-2 { width: 80%; height: 80%; border-bottom-color: var(--accent-blue); animation-duration: 3s; animation-direction: reverse; }
+        .core-center {
+            width: 40%; height: 40%; background: var(--accent-gradient); border-radius: 50%;
+            box-shadow: 0 0 60px var(--accent-cyan); transition: all 0.3s ease;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
         
-        /* NOTIFICATIONS HUB */
-        #notifHub {
-            position: fixed; top: 70px; right: 20px; z-index: 1000; display:flex; flex-direction:column; gap:10px;
-        }
-        .notification-item {
-            background: rgba(33, 150, 243, 0.95);
-            color: white; padding: 12px 20px; border-radius: 8px; font-size: 13px;
-            animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-            backdrop-filter: blur(5px);
-        }
-        @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .voice-text { font-family: var(--font-mono); font-size: 16px; color: var(--accent-cyan); margin-top: 60px; letter-spacing: 2px; text-transform: uppercase; }
+        .voice-close { position: absolute; top: 40px; right: 40px; border: none; background: rgba(255,255,255,0.05); color: white; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; transition: 0.2s; border: 1px solid rgba(255,255,255,0.1); }
+        .voice-close:hover { background: rgba(255,255,255,0.1); transform: scale(1.1); }
 
-        /* Welcome screen */
-        .welcome-screen {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            display: flex; flex-direction: column; align-items: center; color: var(--text-secondary);
-            text-align: center;
-        }
-        .welcome-icon { font-size: 54px; margin-bottom: 24px; opacity: 0.8; animation: float 6s ease-in-out infinite; text-shadow: 0 0 30px rgba(33,150,243,0.5); color: var(--accent); }
-        .welcome-title { font-size: 28px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); letter-spacing: -0.5px; }
-        .welcome-subtitle { font-size: 15px; max-width: 400px; line-height: 1.6; }
+        .typing-cursor { display: inline-block; width: 2px; height: 15px; background: var(--accent-cyan); margin-left: 4px; animation: blink 1s infinite; vertical-align: middle; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
 
-        @keyframes float {
-            0% { transform: translateY(0px) rotate(0deg); }
-            50% { transform: translateY(-15px) rotate(5deg); }
-            100% { transform: translateY(0px) rotate(0deg); }
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+        /* Utilities */
+        .color-accent { color: var(--accent-cyan); }
     </style>
 </head>
 <body>
-    
-    <div id="notifHub"></div>
 
-    <div class="chat-container">
-        <!-- HEADER -->
-        <div class="header">
-            <div class="header-title">
-                <div class="status-dot" id="statusDot"></div>
-                JARVIS Neural Core
-                <span id="statusText" style="font-size: 12px; font-weight:400; color: var(--text-secondary); margin-left:8px;">Connecting...</span>
+    <!-- Ambient background -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <div id="app">
+        <!-- CHAT COLUMN -->
+        <div class="chat-column">
+            <!-- Header -->
+            <div class="header">
+                <div class="brand">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    JARVIS <span style="font-weight:300; color:var(--text-secondary);">PRIME</span>
+                </div>
+                
+                <div style="display:flex; gap:16px;">
+                    <button class="btn-action" id="langBtn" title="Toggle Language" style="background:var(--glass-bg); border:1px solid var(--glass-border);">
+                        <span style="font-size:12px; font-weight:600; font-family:var(--font-mono);">EN</span>
+                    </button>
+                    <div class="status-badge" id="statusBadge">
+                        <div class="pulse-dot"></div> <span id="statusText">LINKED</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Stream -->
+            <div class="stream-container" id="stream">
+                <div style="text-align:center; padding: 60px 0; opacity: 0.5;">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color:var(--accent-cyan); margin-bottom:20px;"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    <h2 style="font-weight:400; font-size:24px; color:white;">Acoustic Systems Online.</h2>
+                    <p style="font-family:var(--font-mono); font-size:12px; color:var(--accent-cyan); margin-top:10px;">AWAITING DIRECTIVE...</p>
+                </div>
+            </div>
+
+            <!-- Input Dock -->
+            <div class="input-dock">
+                <!-- Advanced Voice Toggle -->
+                <button class="btn-action" id="voiceBtn" title="Neural Voice Array (Hands-Free)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+                </button>
+                
+                <input type="text" id="taskInput" class="input-field" placeholder="Initiate sequence or type command..." autocomplete="off">
+                
+                <!-- Send Button -->
+                <button class="btn-action btn-send" id="startBtn" title="Execute Payload">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
             </div>
             
-            <div class="header-actions">
-                <button class="btn-icon" id="langBtn" title="Language">EN</button>
-                <button class="btn-icon" id="voiceBtn" title="Hands-Free Mode">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
-                    Hands-Free
-                </button>
-                <!-- This opens the Technical Sidebar -->
-                <button class="btn-icon" id="panelToggleBtn" title="View System Telemetry">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                </button>
-            </div>
+            <!-- Hide standard mic as voiceBtn handles the cool overlay -->
+            <button id="micBtn" style="display:none;"></button>
         </div>
 
-        <!-- CHAT DISPLAY -->
-        <div class="chat-display" id="stream">
-            <!-- Welcome screen (hides when chatting) -->
-            <div class="welcome-screen" id="welcomeScreen">
-                <div class="welcome-icon">✦</div>
-                <div class="welcome-title">How can I assist you, Sir?</div>
-                <div class="welcome-subtitle">Advanced conversational mode is ready. Ask me to book tickets, check status, or simply chat.</div>
+        <!-- TELEMETRY SIDEBAR -->
+        <div class="telemetry-sidebar">
+            <div class="panel-heading">Visual Diagnostics</div>
+            <!-- Hologram -->
+            <div class="hologram-stage">
+                <div id="heartCanvasContainer"></div>
+                <!-- Status orb placeholder required by script.js -->
+                <div id="orbCore" style="display:none;"></div>
             </div>
-        </div>
 
-        <!-- INPUT FIELD -->
-        <div class="input-wrapper">
-            <div class="input-box">
-                <button class="btn-round" id="micBtn" title="Voice Input (Ctrl+M)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
-                </button>
-                <input type="text" id="taskInput" class="input-field" placeholder="Message JARVIS..." autocomplete="off">
-                <button class="btn-round primary" id="startBtn" title="Send (Enter)">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                </button>
+            <div class="panel-heading">System Load</div>
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <span class="stat-label">CPU CORE</span>
+                    <div class="stat-value" id="cpuVal">0<span>%</span></div>
+                    <div class="progress-track"><div class="progress-fill" id="cpuBar"></div></div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">NETWORK</span>
+                    <div class="stat-value" id="latVal">0<span>ms</span></div>
+                    <div class="progress-track"><div class="progress-fill" id="latBar"></div></div>
+                </div>
+                <div class="stat-card" style="grid-column: span 2;">
+                    <span class="stat-label">THERMAL STATUS</span>
+                    <div class="stat-value" id="tempVal">0<span>°C</span></div>
+                    <div class="progress-track"><div class="progress-fill" id="tempBar"></div></div>
+                </div>
             </div>
+
+            <div class="panel-heading">Neural Logs</div>
+            <div class="terminal" id="mini-log">
+                <div>> Boot sequence initiated...</div>
+                <div class="color-accent">> Neural networks synced.</div>
+            </div>
+            <div id="footerTime" style="display:none;"></div><div id="systemClock" style="display:none;"></div>
+            <div id="notifHub" style="position:fixed; top:20px; right:420px; z-index:999; display:flex; flex-direction:column; gap:10px;"></div>
         </div>
     </div>
 
-    <!-- RIGHT SIDEBAR (System Panel) hidden by default -->
-    <div class="sidebar-right" id="systemPanel">
-        <div class="panel-section">
-            <div class="panel-title">Holographic Neural Uplink</div>
-            <div id="hologram">
-                <div id="heartCanvasContainer"></div>
-                <!-- The orbCore class triggers the speaking/thinking animations logic that script.js uses -->
-                <div id="orbCore" style="position:absolute; bottom:15px; right:15px; width:12px; height:12px; border-radius:50%; background:var(--accent);"></div>
-            </div>
+    <!-- VOICE OVERLAY (Neural Array) -->
+    <div id="voiceOverlay">
+        <button class="voice-close" id="closeVoiceBtn">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        
+        <div class="voice-core">
+            <div class="core-ring core-ring-1"></div>
+            <div class="core-ring core-ring-2"></div>
+            <div class="core-center" id="voiceCenter"></div>
         </div>
-
-        <div class="panel-section">
-            <div class="panel-title">System Telemetry</div>
-            <div class="status-item">
-                <div class="status-label"><span>CPU Usage</span><span id="cpuVal">0%</span></div>
-                <div class="status-bar"><div class="status-bar-fill" id="cpuBar"></div></div>
-            </div>
-            <div class="status-item">
-                <div class="status-label"><span>Network Latency</span><span id="latVal">0ms</span></div>
-                <div class="status-bar"><div class="status-bar-fill" id="latBar"></div></div>
-            </div>
-            <div class="status-item">
-                <div class="status-label"><span>Core Temp</span><span id="tempVal">0°C</span></div>
-                <div class="status-bar"><div class="status-bar-fill" id="tempBar"></div></div>
-            </div>
-        </div>
-
-        <div class="panel-section">
-            <div class="panel-title">Process Logs &nbsp;<span id="systemClock" style="font-family: var(--font-mono); font-weight:normal; font-size:9px; color:var(--accent)"></span></div>
-            <div class="log-panel" id="mini-log"></div>
-            <!-- Keep footerTime hidden so script.js doesn't error -->
-            <div id="footerTime" style="display:none;"></div>
-        </div>
+        <div class="voice-text" id="voiceOverlayStatus">LISTENING ARRAY ONLINE</div>
     </div>
 
     <!-- AUDIO ELEMENT -->
     <audio id="jarvisAudio" style="display: none;"></audio>
 
+    <script src="script.js?v=25.0"></script>
     <script>
-        // Toggle System Panel sliding drawer
-        const panelBtn = document.getElementById('panelToggleBtn');
-        const systemPanel = document.getElementById('systemPanel');
-        panelBtn.addEventListener('click', () => {
-            systemPanel.classList.toggle('open');
-            panelBtn.classList.toggle('active');
-        });
-
-        // Hide welcome screen immediately when any chat item is appended
+        // DOM REFERENCES
         const streamDiv = document.getElementById('stream');
+        const voiceOverlay = document.getElementById('voiceOverlay');
+        const voiceCenter = document.getElementById('voiceCenter');
+        const voiceOverlayStatus = document.getElementById('voiceOverlayStatus');
+        const closeVoiceBtn = document.getElementById('closeVoiceBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+
+        // Clear welcome screen on first message
         const observer = new MutationObserver(() => {
-            const welcome = document.getElementById('welcomeScreen');
-            if(welcome && streamDiv.children.length > 1) { // 1 because welcome is a child
+            const welcome = streamDiv.querySelector('div[style*="text-align:center"]');
+            if(welcome && streamDiv.children.length > 1) {
                 welcome.style.display = 'none';
             }
         });
         observer.observe(streamDiv, { childList: true });
-    </script>
-    
-    <!-- Load the existing websocket logic -->
-    <script src="script.js?v=23.0"></script>
-    
-    <script>
-        // OVERRIDING MESSAGE RENDERING TO FIT THE NEW CHATGPT LAYER
-        // Because script.js blindly injects innerHTML, we safely intercept its calls 
-        // using DOMContentLoaded to overwrite window.addMessage and window.typeMessage.
-        document.addEventListener('DOMContentLoaded', () => {
-            
-            // Clean intercept tracking mic status visually for the new mic button
-            const orgMicClick = window.startVoice;
-            const micIconBtn = document.getElementById("micBtn");
-            let isWatchingMic = false;
-            if(!isWatchingMic && window.SpeechRecognition) {
-                setInterval(() => {
-                    const statusText = document.getElementById("statusText").innerText;
-                    if(statusText === "LISTENING") {
-                        micIconBtn.classList.add("mic-active");
-                    } else {
-                        micIconBtn.classList.remove("mic-active");
-                    }
-                }, 500);
-            }
 
-            // Override addMessage
+        // OVERRIDE MESSAGE RENDERING FOR PREMIUM UI
+        document.addEventListener('DOMContentLoaded', () => {
+            const escapeHTML = (str) => str.replace(/[&<>'"]/g, tag => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[tag]));
+            
             window.addMessage = function(text, sender = "jarvis", isThought = false) {
-                if (!stream) return;
+                if (!streamDiv) return;
                 const div = document.createElement("div");
-                div.className = `message message-${sender}`;
+                div.className = `message ${sender === 'user' ? 'user' : 'ai'}`;
 
                 if (sender === "user") {
-                    div.innerHTML = `<div class="content-bubble">${escapeHtml(text)}</div>`;
+                    div.innerHTML = `<div class="bubble">${escapeHTML(text)}</div>`;
                 } else {
-                    let bubbleHTML = '';
-                    if (isThought) {
-                        bubbleHTML = `<div class="thought-bubble">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg>
-                            ${escapeHtml(text)}</div>`;
-                    } else {
-                        bubbleHTML = escapeHtml(text);
-                    }
+                    let bubbleHTML = isThought ? `<div class="thought-bubble"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg> ${escapeHTML(text)}</div>` : escapeHTML(text);
                     div.innerHTML = `
-                        <div class="avatar">J</div>
-                        <div class="content-bubble" style="${isThought?'':'font-weight:400;'}">${bubbleHTML}</div>
+                        <div class="ai-avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+                        <div>
+                            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); margin-bottom:4px; letter-spacing:1px;">JARVIS NEURAL</div>
+                            <div class="bubble">${bubbleHTML}</div>
+                        </div>
                     `;
                 }
 
-                stream.appendChild(div);
-                stream.scrollTop = stream.scrollHeight;
-                stream.style.display = "flex";
+                streamDiv.appendChild(div);
+                streamDiv.scrollTop = streamDiv.scrollHeight;
             };
 
-            // Override typeMessage to get beautiful ChatGPT typing stream
             window.typeMessage = function(text, language = "en-US") {
-                if (!stream) { window.isProcessing = false; return; }
+                if (!streamDiv) { window.isProcessing = false; return; }
                 const taskInputEl = document.getElementById("taskInput");
-                const safetyTimeout = setTimeout(() => {
-                    window.isProcessing = false;
-                    if (taskInputEl) taskInputEl.placeholder = "Message JARVIS...";
-                }, 5000);
                 
-                if (!text) { clearTimeout(safetyTimeout); window.isProcessing = false; return; }
-
                 const div = document.createElement("div");
-                div.className = `message message-jarvis`;
-                
-                const avatar = document.createElement("div");
-                avatar.className = "avatar";
-                avatar.textContent = "J";
-                
-                const bubble = document.createElement("div");
-                bubble.className = "content-bubble";
-                
-                div.appendChild(avatar);
-                div.appendChild(bubble);
-                stream.appendChild(div);
+                div.className = `message ai`;
+                div.innerHTML = `
+                    <div class="ai-avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+                    <div style="width:100%;">
+                        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); margin-bottom:4px; letter-spacing:1px;">JARVIS NEURAL</div>
+                        <div class="bubble"></div>
+                    </div>
+                `;
+                streamDiv.appendChild(div);
+                const bubble = div.querySelector('.bubble');
                 
                 let i = 0;
-                // Add a blinking cursor effect during typing
-                bubble.innerHTML = '<span class="cursor" style="display:inline-block;width:6px;height:12px;background:#2196f3;animation:pulse 0.5s infinite alternate;"></span>';
+                bubble.innerHTML = '<span class="typing-cursor"></span>';
                 
                 const interval = setInterval(() => {
                     if (i < text.length) {
-                        // Append char before cursor
-                        bubble.innerHTML = escapeHtml(text.substring(0, i+1)) + '<span class="cursor" style="display:inline-block;width:6px;height:12px;background:#2196f3;animation:pulse 0.5s infinite alternate; margin-left:2px;"></span>';
+                        bubble.innerHTML = escapeHTML(text.substring(0, i+1)) + '<span class="typing-cursor"></span>';
                         i++;
-                        stream.scrollTop = stream.scrollHeight;
+                        streamDiv.scrollTop = streamDiv.scrollHeight;
                     } else {
                         clearInterval(interval);
-                        bubble.innerHTML = escapeHtml(text); // remove cursor
-                        clearTimeout(safetyTimeout);
+                        bubble.innerHTML = escapeHTML(text); // remove cursor
                         window.isProcessing = false;
-                        if (taskInputEl) taskInputEl.placeholder = "Message JARVIS...";
+                        if(taskInputEl) taskInputEl.placeholder = "Initiate sequence or type command...";
                     }
                 }, 15);
             };
+
+            // Voice Interaction Hook (Advanced Mode overlay)
+            const voiceBtn = document.getElementById("voiceBtn");
+            let overlayActive = false;
             
-            // Override action node appending so external links look clean
-            const originalHandleAction = window.handleAction;
-            if(window.handleAction) {
-                window.handleAction = function(action) {
-                    if (action.type === "OPEN_URL") {
-                        const url = action.url;
-                        let domain = "Service";
-                        try { domain = new URL(url).hostname.replace('www.', ''); } catch(e) {}
-                
-                        const launchNode = document.createElement('div');
-                        launchNode.className = 'message message-jarvis';
-                        launchNode.innerHTML = `
-                            <div class="avatar">🔗</div>
-                            <div class="content-bubble" style="border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:16px;">
-                                <div style="margin-bottom: 12px; color:var(--text-secondary); font-size:13px;">Extracted Action Setup</div>
-                                <button onclick="window.open('${url}', '_blank')" style="background:var(--text-primary); color:#000; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-weight:600; width:100%;">
-                                    Open ${domain} ↗
-                                </button>
-                            </div>
-                        `;
-                        stream.appendChild(launchNode);
-                        stream.scrollTop = stream.scrollHeight;
-                        if(window.showNotification) window.showNotification(`🔗 ${domain} Link Generated`);
-                    } else if (action.type === "INFO") {
-                        if(window.addLog) window.addLog(`ℹ️ ${action.data}`);
+            voiceBtn.addEventListener("click", () => {
+                overlayActive = !overlayActive;
+                if(overlayActive) {
+                    voiceOverlay.style.display = 'flex';
+                }
+            });
+
+            closeVoiceBtn.addEventListener("click", () => {
+                if(window.conversationalMode) voiceBtn.click(); // script.js toggles
+                voiceOverlay.style.display = 'none';
+                overlayActive = false;
+                if(window.speechSynthesis) window.speechSynthesis.cancel();
+            });
+
+            // Pulse center based on status changes coming from script.js statusTxt
+            setInterval(() => {
+                const s = statusText.innerText;
+                if(overlayActive) {
+                    if(s === "LISTENING") {
+                        voiceCenter.style.transform = "scale(1.5)";
+                        voiceCenter.style.boxShadow = "0 0 100px var(--accent-cyan)";
+                        voiceOverlayStatus.innerText = "CAPTURING AUDIO...";
+                        voiceCenter.style.background = "var(--accent-cyan)";
+                    } else if (s === "TRANSMITTING" || s === "SYNTHESIZING") {
+                        voiceCenter.style.transform = "scale(1)";
+                        voiceCenter.style.boxShadow = "0 0 80px #4ade80";
+                        voiceOverlayStatus.innerText = "NEURAL OUTPUT";
+                        voiceCenter.style.background = "#4ade80";
+                    } else {
+                        voiceCenter.style.transform = "scale(0.8)";
+                        voiceCenter.style.boxShadow = "0 0 40px rgba(0,240,255,0.4)";
+                        voiceOverlayStatus.innerText = "READY. SPEAK NOW.";
+                        voiceCenter.style.background = "var(--accent-gradient)";
                     }
                 }
+                
+                // Color badge in header
+                if(s === "ERROR" || s === "OFFLINE") {
+                    statusBadge.style.borderColor = "#ff4b4b";
+                    statusBadge.style.color = "#ff4b4b";
+                    statusBadge.querySelector('.pulse-dot').style.background = "#ff4b4b";
+                    statusBadge.querySelector('.pulse-dot').style.boxShadow = "0 0 10px #ff4b4b";
+                } else {
+                    statusBadge.style.borderColor = "var(--glass-border)";
+                    statusBadge.style.color = "var(--accent-cyan)";
+                    statusBadge.querySelector('.pulse-dot').style.background = "var(--accent-cyan)";
+                    statusBadge.querySelector('.pulse-dot').style.boxShadow = "0 0 10px var(--accent-cyan)";
+                }
+            }, 200);
+            
+            // Allow Enter globally
+            document.getElementById('taskInput').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if(!window.isProcessing && this.value.trim()){ document.getElementById('startBtn').click(); }
+                }
+            });
+            
+            // Link notifications
+            window.showNotification = function(msg) {
+                const nh = document.getElementById('notifHub');
+                if(!nh) return;
+                const note = document.createElement('div');
+                note.style.cssText = "background:rgba(0,240,255,0.1); border:1px solid rgba(0,240,255,0.3); padding:10px 16px; border-radius:8px; color:white; font-size:12px; font-family:var(--font-mono); backdrop-filter:blur(10px); animation:fadeIn 0.3s forwards;";
+                note.innerText = `> SYSTEM: ${msg}`;
+                nh.prepend(note);
+                setTimeout(() => note.remove(), 4000);
             }
         });
     </script>
     <script>
         // ==========================================
-        // 3D HEART VISUALIZER (Three.js)
-        // Kept exactly as instructed, scaled and placed in sidebar
+        // 3D JARVIS NEURAL CORE (Three.js) Procedural High-Tech
         // ==========================================
-        let scene, camera, renderer, heartGroup;
+        let scene, camera, renderer, coreGroup;
 
-        function init3DHeart() {
+        function init3DTechCore() {
             const container = document.getElementById('heartCanvasContainer');
             if (!container) return;
 
@@ -594,58 +494,110 @@
             camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
             container.appendChild(renderer.domElement);
 
-            heartGroup = new THREE.Group();
-            scene.add(heartGroup);
+            coreGroup = new THREE.Group();
+            scene.add(coreGroup);
 
-            const ambientLight = new THREE.AmbientLight(0x404040, 2);
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
             scene.add(ambientLight);
 
-            const pointLight = new THREE.PointLight(0x0066ff, 5, 100);
-            pointLight.position.set(10, 10, 10);
+            const pointLight = new THREE.PointLight(0x00f0ff, 5, 200);
+            pointLight.position.set(20, 20, 50);
             scene.add(pointLight);
+            
+            const pointLight2 = new THREE.PointLight(0x0047ff, 4, 300);
+            pointLight2.position.set(-30, -20, 40);
+            scene.add(pointLight2);
 
-            const loader = new THREE.OBJLoader();
-            const models = [
-                { name: 'lv.obj', color: 0xff3333 },
-                { name: 'rv.obj', color: 0xcc0000 },
-                { name: 'ra.obj', color: 0x990000 },
-                { name: 'la.obj', color: 0x660000 },
-                { name: 'aorta.obj', color: 0xff6666 },
-                { name: 'pulm.obj', color: 0x6666ff }
-            ];
-
-            models.forEach(model => {
-                loader.load(`static/backend/models/${model.name}`, (obj) => {
-                    obj.traverse((child) => {
-                        if (child instanceof THREE.Mesh) {
-                            child.material = new THREE.MeshPhongMaterial({
-                                color: model.color,
-                                shininess: 100,
-                                transparent: true,
-                                opacity: 0.9,
-                                wireframe: false
-                            });
-                        }
-                    });
-                    heartGroup.add(obj);
-                    const box = new THREE.Box3().setFromObject(heartGroup);
-                    const center = box.getCenter(new THREE.Vector3());
-                    heartGroup.position.sub(center);
-                }, undefined, (err) => {
-                    console.error(`Failed to load ${model.name}:`, err);
-                });
+            // 1. Center glowing core (Icosahedron)
+            const coreGeometry = new THREE.IcosahedronGeometry(25, 2);
+            const coreMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00f0ff, 
+                wireframe: true,
+                transparent: true,
+                opacity: 0.15
             });
+            const coreMesh = new THREE.Mesh(coreGeometry, coreMaterial);
+            coreGroup.add(coreMesh);
 
-            camera.position.z = 250;
+            // 2. Inner dense sphere
+            const innerGeometry = new THREE.SphereGeometry(15, 32, 32);
+            const innerMaterial = new THREE.MeshPhysicalMaterial({
+                color: 0x0055ff,
+                metalness: 0.9,
+                roughness: 0.1,
+                transmission: 0.9,
+                transparent: true,
+                opacity: 0.8,
+                emissive: 0x001133
+            });
+            const innerSphere = new THREE.Mesh(innerGeometry, innerMaterial);
+            coreGroup.add(innerSphere);
+
+            // 3. Tech Rings (Arc Reactor type)
+            const ring1Geo = new THREE.TorusGeometry(35, 0.8, 16, 100);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.8 });
+            const ring1 = new THREE.Mesh(ring1Geo, ringMat);
+            ring1.rotation.x = Math.PI / 2;
+            coreGroup.add(ring1);
+
+            const ring2Geo = new THREE.TorusGeometry(45, 0.2, 16, 120);
+            const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
+            const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+            ring2.rotation.y = Math.PI / 3;
+            coreGroup.add(ring2);
+
+            const ring3Geo = new THREE.TorusGeometry(55, 1.5, 16, 100);
+            const ring3Mat = new THREE.MeshBasicMaterial({ color: 0x0047ff, wireframe: true, transparent: true, opacity: 0.3 });
+            const ring3 = new THREE.Mesh(ring3Geo, ring3Mat);
+            ring3.rotation.x = Math.PI / 4;
+            coreGroup.add(ring3);
+
+            // 4. Data stream particles
+            const particleGeo = new THREE.BufferGeometry();
+            const particleCount = 400;
+            const posArray = new Float32Array(particleCount * 3);
+            for(let i=0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 150;
+            }
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const particleMat = new THREE.PointsMaterial({
+                size: 1.5,
+                color: 0x00f0ff,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            const particles = new THREE.Points(particleGeo, particleMat);
+            coreGroup.add(particles);
+
+            camera.position.z = 120;
 
             function animate() {
                 requestAnimationFrame(animate);
-                if (heartGroup) {
-                    heartGroup.rotation.y += 0.01;
-                    heartGroup.rotation.x += 0.005;
+                
+                if (coreGroup) {
+                    coreGroup.rotation.y += 0.002;
+                    coreGroup.rotation.x += 0.001;
                 }
+                
+                coreMesh.rotation.y += 0.01;
+                coreMesh.rotation.z += 0.005;
+                
+                ring1.rotation.x += 0.02;
+                ring1.rotation.y += 0.01;
+                
+                ring2.rotation.z -= 0.01;
+                ring2.rotation.y -= 0.005;
+
+                ring3.rotation.x -= 0.005;
+                ring3.rotation.z += 0.01;
+
+                particles.rotation.y += 0.002;
+                particles.rotation.x -= 0.001;
+                
                 renderer.render(scene, camera);
             }
             animate();
@@ -657,7 +609,7 @@
                 renderer.setSize(container.clientWidth, container.clientHeight);
             });
         }
-        document.addEventListener('DOMContentLoaded', init3DHeart);
+        document.addEventListener('DOMContentLoaded', init3DTechCore);
     </script>
 </body>
 </html>

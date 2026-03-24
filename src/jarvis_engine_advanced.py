@@ -262,8 +262,7 @@ class DialogueManager:
 
     def _save_memory(self):
         try:
-            with open(self.context_file, 'w') as f:
-                json.dump(self.persistent_memory, f)
+            pass # Disabled disk saves to prevent VS Code Live Server from violently reloading the browser.
         except: pass
 
     def reset(self):
@@ -339,18 +338,15 @@ class HumanLikeResponseGenerator:
         )
 
     def generate(self, intent: str, lang: str, emotion: str, prompt: str, context: Optional[Dict] = None) -> str:
-        """Hybrid AI: Optimized model selection based on complexity."""
-        if not self.client:
-            return "Tactical link failure. Offline protocols active." if lang == "en" else "लिंक विफल। ऑफ़लाइन प्रोटोकॉल सक्रिय।"
-        
+        """Hybrid AI: Optimized model routing with an ultimate free fallback."""
         try:
-            # 1. Complexity-Based Model Routing (Hybrid Architecture)
-            # Simple greeting or short query -> gpt-4o-mini (Extreme Speed)
-            # Complex tasks or long reasoning -> gpt-4o (Extreme Intelligence)
+            # 1. Try OpenAI if key is present
+            if not self.client:
+                raise Exception("Premium Link Offline")
+                
             is_complex = len(prompt.split()) > 15 or intent in ["TICKET_BOOKING", "HOTEL_BOOKING", "EMAIL_SERVICE"]
             model_name = "gpt-4o" if is_complex else "gpt-4o-mini"
             
-            # 2. Personality & Context Injection
             emotion_ctx = f"User is {emotion}. " if emotion != "neutral" else ""
             query = f"{emotion_ctx}Intent: {intent}. Context: {json.dumps(context or {})}. User: {prompt}"
             
@@ -367,8 +363,21 @@ class HumanLikeResponseGenerator:
             return response.choices[0].message.content.strip()
             
         except Exception as e:
-            logger.error(f"Hybrid AI Fault: {e}")
-            return "Processing limit reached, Sir." if lang == "en" else "प्रोसेसिंग सीमा समाप्त।"
+            logger.warning(f"Premium API Failed (Quota Exceeded or Offline). Engaging unlimited free routing... [{e}]")
+            try:
+                import requests, urllib.parse
+                
+                # Free limitless neural processing via web fallback (Requires no keys)
+                instructions = f"Reply as JARVIS. Keep it short (1-2 sentences). Language: {lang}."
+                encoded = urllib.parse.quote(f"Instructions: {instructions}\n\nUser: {prompt}")
+                
+                res = requests.get(f"https://text.pollinations.ai/{encoded}", timeout=15)
+                if res.status_code == 200 and len(res.text.strip()) > 3:
+                    return res.text.strip()
+            except Exception as web_e:
+                logger.error(f"Free routing failed: {web_e}")
+                
+            return "I am currently repairing my neural linkage, Sir." if lang == "en" else "प्रोसेसिंग सीमा समाप्त।"
 
 class AdvancedJarvisEngine:
     """The complete, production-grade JARVIS v17.0 Orchestrator."""
